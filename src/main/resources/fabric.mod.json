@@ -18,8 +18,8 @@
 		"main": [
 			"paoku.Paoku"
 		],
-		"fabric-datagen": [
-			"paoku.PaokuDataGenerator"
+		"client": [
+			"paoku.PaokuClient"
 		]
 	},
 	"mixins": [

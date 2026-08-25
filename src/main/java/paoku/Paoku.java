@@ -1,30 +1,49 @@
 package paoku;
 
 import net.fabricmc.api.ModInitializer;
-
-import net.minecraft.util.Identifier;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.world.GameMode;
+import paoku.network.StaminaSyncS2CPacket;
+import paoku.stamina.StaminaManager;
 
 public class Paoku implements ModInitializer {
 	public static final String MOD_ID = "paoku";
 
-	// This logger is used to write text to the console and the log file.
-	// It is considered best practice to use your mod id as the logger's name.
-	// That way, it's clear which mod wrote info, warnings, and errors.
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-
 	@Override
 	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
+		// ★ 关键修复：注册服务端→客户端的 Payload 类型
+		PayloadTypeRegistry.playS2C().register(StaminaSyncS2CPacket.ID, StaminaSyncS2CPacket.CODEC);
 
-		LOGGER.info("Hello Fabric world!");
-	}
+		// 服务端 Tick 事件
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+				GameMode gameMode = player.interactionManager.getGameMode();
+				if (gameMode == GameMode.CREATIVE || gameMode == GameMode.SPECTATOR) {
+					continue;
+				}
 
-	public static Identifier id(String path) {
-		return Identifier.of(MOD_ID, path);
+				if (player.isSprinting()) {
+					if (StaminaManager.isExhausted(player) && StaminaManager.getStamina(player) < StaminaManager.MAX_STAMINA) {
+						player.setSprinting(false);
+					}
+				}
+
+				StaminaManager.tick(player);
+
+				if (player.isSprinting()) {
+					StaminaManager.drainStamina(player, 50.0f / 20.0f);
+				}
+
+				float current = StaminaManager.getStamina(player);
+				float max = StaminaManager.MAX_STAMINA;
+				boolean exhausted = StaminaManager.isExhausted(player);
+				ServerPlayNetworking.send(player, new StaminaSyncS2CPacket(current, max, exhausted));
+			}
+		});
+
+		System.out.println("[" + MOD_ID + "] 初始化完成！耐力系统已启动。");
 	}
 }
