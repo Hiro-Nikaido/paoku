@@ -32,10 +32,10 @@ public class PaokuClient implements ClientModInitializer {
             int barWidth = 182;
             int barHeight = 6;
             int x = (screenWidth - barWidth) / 2;
-            int y = screenHeight - 35;
+            int y = screenHeight - 55;
 
             float ratio = Math.min(current / max, 1.0f);
-            int fillWidth = (int) (ratio * barWidth);
+            int fillWidth = (int) (ratio * (barWidth - 2));
 
             drawContext.fill(x, y, x + barWidth, y + barHeight, 0x88000000);
 

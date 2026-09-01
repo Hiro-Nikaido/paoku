@@ -14,10 +14,8 @@ public class Paoku implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		// ★ 关键修复：注册服务端→客户端的 Payload 类型
 		PayloadTypeRegistry.playS2C().register(StaminaSyncS2CPacket.ID, StaminaSyncS2CPacket.CODEC);
 
-		// 服务端 Tick 事件
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
 				GameMode gameMode = player.interactionManager.getGameMode();
@@ -25,11 +23,7 @@ public class Paoku implements ModInitializer {
 					continue;
 				}
 
-				if (player.isSprinting()) {
-					if (StaminaManager.isExhausted(player) && StaminaManager.getStamina(player) < StaminaManager.MAX_STAMINA) {
-						player.setSprinting(false);
-					}
-				}
+				// ★ 删掉了强制叫停代码，现在只负责恢复和消耗
 
 				StaminaManager.tick(player);
 
