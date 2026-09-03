@@ -23,14 +23,20 @@ public class Paoku implements ModInitializer {
 					continue;
 				}
 
-				// ★ 删掉了强制叫停代码，现在只负责恢复和消耗
+				// ★ 核心拦截：在每 tick 开始时检查，如果处于疲劳期且正在疾跑，强制关闭
+				if (StaminaManager.isExhausted(player) && player.isSprinting()) {
+					player.setSprinting(false);
+				}
 
+				// 耐力恢复
 				StaminaManager.tick(player);
 
+				// 疾跑消耗（只有真正疾跑时才扣）
 				if (player.isSprinting()) {
 					StaminaManager.drainStamina(player, 50.0f / 20.0f);
 				}
 
+				// 同步耐力数据给客户端
 				float current = StaminaManager.getStamina(player);
 				float max = StaminaManager.MAX_STAMINA;
 				boolean exhausted = StaminaManager.isExhausted(player);
